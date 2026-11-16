@@ -216,6 +216,11 @@ int comp_i32(const void *a, const void *b)
 	return 0;
 }
 
+int comp_i32_desc(const void *a, const void *b)
+{
+    return -comp_i32(a, b);
+}
+
 int comp_i64(const void *a, const void *b)
 {
 	i64 ia = *(i64 *)a;
@@ -223,6 +228,11 @@ int comp_i64(const void *a, const void *b)
 	if (ia > ib) return -1;
 	if (ia < ib) return 1;
 	return 0;
+}
+
+int comp_i64_desc(const void *a, const void *b)
+{
+    return -comp_i64(a, b);
 }
 
 #endif // COMMON_H
