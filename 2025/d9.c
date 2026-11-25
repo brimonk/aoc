@@ -85,7 +85,7 @@ void p2()
         i64 *p1 = points[(i + 0) % red_tiles_limit];
         i64 *p2 = points[(i + 1) % red_tiles_limit];
 
-        ConnectRectangle(&points, p1[0], p1[1], p2[0], p2[1]);
+        // ConnectRectangle(&points, p1[0], p1[1], p2[0], p2[1]);
 
         if (p1[0] == p2[0]) { // X coordinate is the same
             for (i32 j = MIN(p1[1], p2[1]); j < MAX(p1[1], p2[1]); j++) {

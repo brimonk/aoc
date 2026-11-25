@@ -1,175 +1,148 @@
 #include "common.h"
 
-#define P1_CONNECTION_COUNT     10
+#define X 0
+#define Y 1
+#define Z 2
 
-typedef struct Position {
-    i32 arr[3];
-    struct Position **connections;
-    u32 visited;
-} Position;
+typedef struct JunctionConnection {
+    i64 distance;
+    i64 from;
+    i64 to;
+    i32 enabled;
+    i32 traversed;
+} JunctionConnection;
 
-typedef struct Distance {
-    u32 p1;
-    u32 p2;
-    u32 distance;
-} Distance;
+typedef struct JunctionBox {
+    i64 arr[3];
+} JunctionBox;
 
-int comp_distance(const void *a, const void *b)
+i64 SQ(i64 v)
 {
-    Distance *d1 = (Distance *)a;
-    Distance *d2 = (Distance *)b;
-    if (d1->distance < d2->distance) return -1;
-    if (d1->distance > d2->distance) return  1;
+    return v * v;
+}
+
+i64 ComputeStraightLineDistance(i64 x1, i64 y1, i64 z1, i64 x2, i64 y2, i64 z2)
+{
+    return (i64)sqrt(SQ(x1 - x2) + SQ(y1 - y2) + SQ(z1 - z2));
+}
+
+int comp_junction_connection(const void *a, const void *b)
+{
+    JunctionConnection *ca = (JunctionConnection *)a;
+    JunctionConnection *cb = (JunctionConnection *)b;
+    if (ca->distance > cb->distance)
+        return 1;
+    if (ca->distance < cb->distance)
+        return -1;
     return 0;
 }
 
-i32 squarei32(i32 z)
+void ComputeDistances(JunctionBox *junction_boxes, JunctionConnection **connections)
 {
-    return z * z;
-}
+    for (i32 i = 0; i < arrlen(junction_boxes); i++) {
+        for (i32 j = i + 1; j < arrlen(junction_boxes); j++) { // ?? does this prevent us from
+                                                               // having too many things?
+            i64 dist = ComputeStraightLineDistance(
+                junction_boxes[i].arr[X],
+                junction_boxes[i].arr[Y],
+                junction_boxes[i].arr[Z],
+                junction_boxes[j].arr[X],
+                junction_boxes[j].arr[Y],
+                junction_boxes[j].arr[Z]
+            );
 
-i32 ComputeDistanceBetween(Position *p, Position *q)
-{
-    i32 square_sum = 0;
-    for (i32 i = 0; i < 3; i++) {
-        square_sum += squarei32(p->arr[i] - q->arr[i]);
-    }
-    i32 distance = (i32)sqrt(square_sum);
-    return distance;
-}
+            JunctionConnection conn = {
+                .distance = dist,
+                .from = i,
+                .to = j,
+                .traversed = false
+            };
 
-bool HasDisconnectedBoxes(Position *positions)
-{
-    for (i32 i = 0; i < arrlen(positions); i++) {
-        if (positions[i].connections == NULL) {
-            return true;
+            arrput(*connections, conn);
         }
     }
-    return false;
+
+    qsort((*connections), arrlen(*connections), sizeof(**connections), comp_junction_connection);
 }
 
-void SetVisited(Position *positions, bool visited)
+void ConnectAToB(Connection *connections, i64 from, i64 to)
 {
-    for (i32 i = 0; i < arrlen(positions); i++) {
-        positions[i].visited = visited;
-    }
-}
-
-i32 FindUnvisitedBox(Position *positions)
-{
-    for (i32 i = 0; i < arrlen(positions); i++) {
-        if (!positions[i].visited) {
-            return i;
+    for (i32 i = 0; i < arrlen(connections); i++) {
+        if (connections[i].from == from && connections[i].to == to) {
+            connections[i].traversed = true;
+        }
+        if (connections[i].to == from && connections[i].from == to) {
+            connections[i].traversed = true;
         }
     }
-    return -1;
 }
 
-bool IsInNetwork(Position *haystack, Position *needle)
+bool IsConnected(Connection *connections, i64 from, i64 to)
 {
-    assert(haystack != NULL);
-    assert(needle   != NULL);
+    for (i32 i = 0; i < arrlen(connections); i++) {
+        if (connections[i].from == from && connections[i].to == to) {
+            return connections[i].enabled;
+        }
+        if (connections[i].to == from && connections[i].from == to) {
+            connections[i].enabled = true;
+        }
+    }
+}
 
-    haystack->visited = true;
-
-    if (haystack == needle) {
+bool IsInGraphRecurse(Connection *connections, i64 haystack, i64 needle)
+{
+    connections[haystack].traversed = true;
+    if (connections[haystack].from == needle || connections[haystack].to == needle) {
         return true;
     }
-
-    bool found = false;
-    for (i32 i = 0; !found && i < arrlen(haystack->connections); i++) {
-        if (haystack->connections[i] == needle) {
-            found = true;
-        } else if (!haystack->connections[i]->visited) {
-            found = IsInNetwork(haystack->connections[i], needle);
-        }
-    }
-    return found;
 }
 
-i32 CountBoxesInCircuit(Position *position)
+bool IsInGraph(Connection *connections, i64 haystack, i64 needle)
 {
-    i32 things = 1;
-    position->visited = true;
-    for (i32 i = 0; i < arrlen(position->connections); i++) {
-        if (!position->connections[i]->visited) {
-            things += CountBoxesInCircuit(position->connections[i]);
-        }
+    for (i32 i = 0; i < arrlen(connections); i++) {
+        connections[i].traversed = false;
     }
-    return things;
+    return IsInGraphRecurse(connections, haystack, needle);
 }
 
 void p1()
 {
     i64 ans = 0;
 	autofreelines char **lines = read_all_lines();
-    autofreearr Position *boxes = NULL;
+    autofreearr JunctionBox *junction_boxes = NULL;
+    autofreearr JunctionConnection *connections = NULL;
 
 	for (i32 i = 0; i < arrlen(lines); i++) {
-        Position p = { 0 };
-        i32 j = 0;
+        i64 p[3];
+        u32 j = 0;
         for (char *s = strtok(lines[i], ","); s; s = strtok(NULL, ",")) {
-            p.arr[j++] = atoi(s);
+            p[j++] = atoi(s);
         }
-        arrput(boxes, p);
+        JunctionBox curr = {
+            .arr[0] = p[0],
+            .arr[1] = p[1],
+            .arr[2] = p[2],
+        };
+        arrput(junction_boxes, curr);
 	}
 
-    // NOTE Because I'm too dumb, I figured it might be reasonable to simply attempt to precompute
-    // the distances between each box. It's a little expensive, and I'm sure there's a better way.
-    // However, the "choose the next smallest distance" problem feels easier in my head.
-    //
-    // So, we're going to do this.
+    ComputeDistances(junction_boxes, &connections);
 
-    autofreearr Distance *dist = NULL;
-
-    for (i32 i = 0; i < arrlen(boxes); i++) {
-        for (i32 j = 0; j < arrlen(boxes); j++) {
-            if (i == j) continue;
-            u32 box_distance = ComputeDistanceBetween(&boxes[i], &boxes[j]);
-            Distance d = {
-                .p1 = i,
-                .p2 = j,
-                .distance = box_distance
-            };
-            arrput(dist, d);
-        }
-    }
-
-    qsort(dist, arrlen(dist), sizeof(*dist), comp_distance);
-    assert(arrlen(dist) >= P1_CONNECTION_COUNT);
-
-    i32 connections_made = 0;
-
-    for (i32 i = 0; connections_made < P1_CONNECTION_COUNT; i++) {
-        assert(i < arrlen(dist));
-
-        Distance *z = &dist[i];
-
-        SetVisited(boxes, false);
-        if (IsInNetwork(boxes + z->p1, boxes + z->p2)) {
-            continue;
+    for (i32 i = 0; i < arrlen(connections); i++) {
+        if (!connections[i].enabled && IsInGraph(connections, connections[i].from, connections[i].to)) {
+            ConnectAToB(connections, connections[i].from, connections[i].to);
         }
 
-        printf("connecting %d and %d\n", z->p1, z->p2);
-
-        arrput(boxes[z->p1].connections, boxes + z->p2);
-        arrput(boxes[z->p2].connections, boxes + z->p1);
-
-        connections_made++;
+        printf("%ld - Connect %ld to %ld\n  %ld, %ld, %ld -> %ld, %ld, %ld\n",
+            connections[i].distance, connections[i].from, connections[i].to,
+            junction_boxes[connections[i].from].arr[X],
+            junction_boxes[connections[i].from].arr[Y],
+            junction_boxes[connections[i].from].arr[Z],
+            junction_boxes[connections[i].to  ].arr[X],
+            junction_boxes[connections[i].to  ].arr[Y],
+            junction_boxes[connections[i].to  ].arr[Z]
+        );
     }
-
-    i32 curr = -1;
-    autofreearr i32 *sizes = NULL;
-
-    SetVisited(boxes, false);
-    while ((curr = FindUnvisitedBox(boxes)) >= 0) {
-        i32 graph_length = CountBoxesInCircuit(boxes + curr);
-        printf("unvisited box %d - length %d\n", curr, graph_length);
-        arrput(sizes, graph_length);
-    }
-
-    qsort(sizes, arrlen(sizes), sizeof(*sizes), comp_i32);
-    ans = sizes[0] * sizes[1] * sizes[2];
 
     printf("p1: %ld\n", ans);
 }
