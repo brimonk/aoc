@@ -26,7 +26,6 @@ int item_comp(const void *a, const void *b)
 {
     struct item *ia = (struct item *)a;
     struct item *ib = (struct item *)b;
-
     if (ia->count > ib->count) return -1;
     if (ia->count < ib->count) return 1;
     return 0;
