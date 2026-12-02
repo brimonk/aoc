@@ -37,6 +37,10 @@ void p2()
 
     // NOTE I think you can just do all of the things "in the best order".
     // r, v, b, g, y, o, and I think that'll just give you the correct answer every time.
+    //
+    // UPDATE FROM AFTER SOLVING
+    //
+    // You totally can.
 
     char *longest_order = "rvbgyo";
     i64 pos = 0;
