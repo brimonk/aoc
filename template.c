@@ -1,3 +1,4 @@
+#define COMMON_AOC_MAIN
 #include "common.h"
 
 i64 p1()
@@ -20,14 +21,4 @@ void p2()
 	}
 
     return ans;
-}
-
-int main(int argc, char **argv)
-{
-    i64 ans = 0;
-    ans = p1();
-    printf("p1: %ld\n", ans);
-    rewind(stdin);
-    ans = p2();
-    printf("p2: %ld\n", ans);
 }

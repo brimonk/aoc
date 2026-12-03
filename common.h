@@ -235,4 +235,17 @@ int comp_i64_desc(const void *a, const void *b)
     return -comp_i64(a, b);
 }
 
+#ifdef COMMON_AOC_MAIN
+// NOTE ONLY INCLUDE THIS FOR SOLVING PROBLEMS.
+int main(int argc, char **argv)
+{
+    i64 ans = 0;
+    ans = p1();
+    printf("p1: %ld\n", ans);
+    rewind(stdin);
+    ans = p2();
+    printf("p2: %ld\n", ans);
+}
+#endif
+
 #endif // COMMON_H
