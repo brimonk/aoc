@@ -1,6 +1,6 @@
 #include "common.h"
 
-void p1()
+i64 p1()
 {
     i64 ans = 0;
 	autofreelines char **lines = read_all_lines();
@@ -8,7 +8,7 @@ void p1()
 	for (i32 i = 0; i < arrlen(lines); i++) {
 	}
 
-    printf("p1: %ld\n", ans);
+    return ans;
 }
 
 void p2()
@@ -19,13 +19,15 @@ void p2()
 	for (i32 i = 0; i < arrlen(lines); i++) {
 	}
 
-    printf("p2: %ld\n", ans);
+    return ans;
 }
 
 int main(int argc, char **argv)
 {
-    p1();
+    i64 ans = 0;
+    ans = p1();
+    printf("p1: %ld\n", ans);
     rewind(stdin);
-    p2();
-    return 0;
+    ans = p2();
+    printf("p2: %ld\n", ans);
 }
