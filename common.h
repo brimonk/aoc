@@ -72,7 +72,7 @@ i32 *find_all_i32s(char *s)
     size_t len = 0, tlen = 0;
     i32 *arr = NULL;
 
-    while (sscanf(s + len, " %d%*[, ]%ln", &v, &tlen) == 1) {
+    while (sscanf(s + len, " %d%*[, \n]%ln", &v, &tlen) == 1) {
         arrput(arr, v);
         len += tlen;
     }
@@ -86,9 +86,9 @@ i64 *find_all_i64s(char *s)
     size_t len = 0, tlen = 0;
     i64 *arr = NULL;
 
-    while (sscanf(s + len, " %ld%*[, ]%ln", &v, &tlen) == 1) {
+    while (sscanf(s + len, " %ld%*[, \n]%ln", &v, &tlen) == 1) {
         arrput(arr, v);
-        len += tlen;
+        len += MAX(tlen, 1);
     }
 
     return arr;
@@ -100,7 +100,7 @@ f32 *find_all_f32s(char *s)
     size_t len = 0, tlen = 0;
     f32 *arr = NULL;
 
-    while (sscanf(s + len, " %f%*[, ]%ln", &v, &tlen) == 1) {
+    while (sscanf(s + len, " %f%*[, \n]%ln", &v, &tlen) == 1) {
         arrput(arr, v);
         len += tlen;
     }
@@ -114,7 +114,7 @@ f64 *find_all_f64s(char *s)
     size_t len = 0, tlen = 0;
     f64 *arr = NULL;
 
-    while (sscanf(s + len, " %lf%*[, ]%ln", &v, &tlen) == 1) {
+    while (sscanf(s + len, " %lf%*[, \n]%ln", &v, &tlen) == 1) {
         arrput(arr, v);
         len += tlen;
     }
@@ -136,17 +136,22 @@ char **find_all_strs(char *s)
     return find_all_strs_sep(s, " ");
 }
 
-char **read_all_lines()
+char **read_all_lines_from_file(FILE *fp)
 {
 	char **lines = NULL;
 	char tbuf[BUFLARGE] = {0};
 
-	while (fgets(tbuf, sizeof tbuf, stdin)) {
+	while (fgets(tbuf, sizeof tbuf, fp)) {
 		tbuf[strlen(tbuf) - 1] = 0;
 		arrput(lines, strdup(tbuf));
 	}
 
 	return lines;
+}
+
+char **read_all_lines()
+{
+    return read_all_lines_from_file(stdin);
 }
 
 char **copy_lines(char **lines)
