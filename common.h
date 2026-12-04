@@ -23,7 +23,8 @@ typedef uint64_t   u64;
 typedef float      f32;
 typedef double     f64;
 
-#define BUFLARGE 1 << 18
+#define BUFSMALL (1 << 10)
+#define BUFLARGE (1 << 18)
 
 #define MIN(x, y) ((x) < (y) ? (x) : (y))
 #define MAX(x, y) ((x) > (y) ? (x) : (y))
@@ -235,15 +236,36 @@ int comp_i64_desc(const void *a, const void *b)
     return -comp_i64(a, b);
 }
 
+// NOTE All of these coroutine functions allow us to solve part of the problem at any one time, by
+// yielding in p1() or p2() when we've solved a portion of the problem. In a visualizer, we render
+// the state, wait some frames, then do the next iteration.
+//
+// This also means that the solution needs to be written such that it has state that's easily
+// readable by the caller if necessary.
+//
+// TODO Figure out what that state looks like. It's probably just a void *, with a defined data
+// structure.
+//
+// TODO It's also probably the case that the way we want to do this is #include the solution c file,
+// so we can call those routines directly, and not need to rewrite them or whatever.
+
 #ifdef COMMON_AOC_MAIN
 // NOTE ONLY INCLUDE THIS FOR SOLVING PROBLEMS.
+i64 p1(char **lines);
+i64 p2(char **lines);
+
 int main(int argc, char **argv)
 {
     i64 ans = 0;
-    ans = p1();
-    printf("p1: %ld\n", ans);
+
+    autofreelines char **p1_lines = read_all_lines();
     rewind(stdin);
-    ans = p2();
+    autofreelines char **p2_lines = read_all_lines();
+
+    ans = p1(p1_lines);
+    printf("p1: %ld\n", ans);
+
+    ans = p2(p2_lines);
     printf("p2: %ld\n", ans);
 }
 #endif
